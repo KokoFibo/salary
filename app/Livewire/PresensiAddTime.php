@@ -43,7 +43,7 @@ class PresensiAddTime extends Component
         $this->validate();
         $is_sunday = is_sunday($this->tanggal);
         $is_libur_nasional =  is_libur_nasional($this->tanggal);
-        $is_saturday = is_saturday($this->tanggal);
+        $is_saturday = is_saturday($this->tanggal, $this->shift);
 
         if (! array_key_exists($this->field, $this->fields)) {
 

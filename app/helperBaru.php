@@ -169,7 +169,7 @@ function build_payroll_os_new($month, $year)
 
             // tambahan_shift_malam
             if ($data->shift == 'Malam') {
-                if (is_saturday($data->date)) {
+                if (is_saturday($data->date, $data->shift)) {
                     if ($total_jam_kerja >= 6) {
                         $tambahan_shift_malam = 1;
                     }
