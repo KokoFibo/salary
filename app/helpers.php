@@ -99,10 +99,20 @@ function createUser($id_karyawan)
         ];
     }
 
+    // 🔑 token API presensi dari .env (PRESENSI_API_TOKEN)
+    $token = config('services.presensi.token');
+
+    if (blank($token)) {
+        return [
+            'status' => false,
+            'message' => 'Token API presensi belum diisi (PRESENSI_API_TOKEN di .env)'
+        ];
+    }
+
     // 🔐 password dari tanggal lahir
     $password = Carbon::parse($data->tanggal_lahir)->format('dmy');
 
-    $response = Http::withToken('yifang18april2026')
+    $response = Http::withToken($token)
         ->post('https://presensidb.yifang.co.id/api/create-user', [
             // ->post('http://127.0.0.1:8000/api/create-user', [
             'name' => $data->nama,                 // sesuaikan kolom
@@ -1577,6 +1587,9 @@ function is_puasa($tgl)
 
 function is_libur_nasional($tanggal)
 {
+    if (is_jadwal_khusus_26_desember_2026($tanggal)) {
+        return true;
+    }
     if ($tanggal === '2025-04-18') {
         return false;
     }
@@ -2495,12 +2508,15 @@ function hitung_jam_kerja($first_in, $first_out, $second_in, $second_out, $late,
     //     $jam_kerja *= 2;
     // }
 
-    if ($jabatan == 17 && $is_sunday == false) {
+    if ($jabatan == 17 && $is_sunday == false && ! is_jadwal_khusus_26_desember_2026($tgl)) {
         $jam_kerja = 12;
         // $jam_kerja = $jam_kerja - $total_late;
     }
     if (is_jadwal_khusus_25_desember_2026($tgl)) {
         $jam_kerja = min($jam_kerja, 6);
+    }
+    if (is_jadwal_khusus_26_desember_2026($tgl)) {
+        $jam_kerja = min($jam_kerja, $shift === 'Malam' ? 8 : 7.5);
     }
     return $jam_kerja;
 }
@@ -3643,6 +3659,11 @@ function is_jadwal_khusus_25_desember_2026($tgl)
     return $tgl === '2026-12-25';
 }
 
+function is_jadwal_khusus_26_desember_2026($tgl)
+{
+    return $tgl === '2026-12-26';
+}
+
 function petakan_punch_malam_25_desember_2026($tgl, array $punchTimes)
 {
     if (! is_jadwal_khusus_25_desember_2026($tgl)) {
@@ -3705,7 +3726,7 @@ function is_punch_ganda_overtime_in_25_desember_2026($tgl, $secondOut, $overtime
 
 function is_friday($tgl)
 {
-    if (is_jadwal_khusus_25_desember_2026($tgl)) {
+    if (is_jadwal_khusus_25_desember_2026($tgl) || is_jadwal_khusus_26_desember_2026($tgl)) {
         return true;
     }
 
@@ -3724,6 +3745,9 @@ function is_saturday($tgl, $shift = null)
 {
     if (is_jadwal_khusus_25_desember_2026($tgl)) {
         return $shift === 'Malam';
+    }
+    if (is_jadwal_khusus_26_desember_2026($tgl)) {
+        return false;
     }
 
     $hari_khusus = cek_hari_khusus($tgl);
